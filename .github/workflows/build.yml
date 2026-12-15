@@ -29,7 +29,7 @@ jobs:
             tailscale_arch: 386
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - name: prepare
       run: mkdir RPMS
@@ -61,7 +61,7 @@ jobs:
         id-token: write      # sign the build attestation
         attestations: write  # store it, so Harpoon can verify its own updates
       steps:
-        - uses: actions/checkout@v6
+        - uses: actions/checkout@v7
 
         - uses: actions/download-artifact@v8
           with:
