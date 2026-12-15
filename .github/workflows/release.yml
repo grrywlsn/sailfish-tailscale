@@ -1,0 +1,49 @@
+name: Release (semver tags)
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync spec version from tag
+        run: |
+          TAG=${GITHUB_REF_NAME#v}
+          sed -i -E "s/^Version:.*/Version:    ${TAG}/" rpm/harbour-tailscale.spec
+          sed -i -E "s/^Release:.*/Release:    1%{?dist}/" rpm/harbour-tailscale.spec
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git commit -am "chore(release): v${TAG}" || echo "nothing to commit"
+          git push
+
+      - name: Fetch bundled Tailscale binary source (sha256-verified)
+        run: |
+          TS_VERSION=$(grep -oP '%define tailscale_version \K[0-9.]+' rpm/harbour-tailscale.spec)
+          curl -fsSL -o "rpm/tailscale_${TS_VERSION}_arm64.tgz" \
+            "https://pkgs.tailscale.com/stable/tailscale_${TS_VERSION}_arm64.tgz"
+          curl -fsSL "https://pkgs.tailscale.com/stable/tailscale_${TS_VERSION}_arm64.tgz.sha256" \
+            | grep "arm64.tgz" | sha256sum -c -
+
+      - name: Build RPM
+        uses: R1tschY/sailfish-build-rpm@v1
+        with:
+          arch: aarch64
+          release: "5.0.0.72"
+          check: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: RPMS/**/*.rpm
+          generate_release_notes: true
+          make_latest: true
