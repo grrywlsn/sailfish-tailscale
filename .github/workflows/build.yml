@@ -12,7 +12,6 @@ on:
 
 env:
   RELEASE: 4.6.0.13
-  TAILSCALE_VERSION: 1.104.5
 
 jobs:
   build:
@@ -40,7 +39,8 @@ jobs:
             cd build ;
             cp -r /workspace/* . ;
             cd rpm ;
-            curl -O https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_${{ matrix.tailscale_arch }}.tgz ;
+            TS_VERSION=$(grep -oP '%define tailscale_version \K[0-9.]+' harbour-tailscale.spec) ;
+            curl -fLO https://pkgs.tailscale.com/stable/tailscale_${TS_VERSION}_${{ matrix.tailscale_arch }}.tgz ;
             cd .. ;
             mb2 -t SailfishOS-$RELEASE-${{ matrix.arch }} build --prepare ;
             sudo cp -r RPMS/*.rpm /workspace/RPMS"
