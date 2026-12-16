@@ -46,7 +46,7 @@ jobs:
             sudo cp -r RPMS/*.rpm /workspace/RPMS"
 
     - name: Upload build result
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@v7
       with:
         name: rpms-${{ matrix.arch }}
         path: RPMS
