@@ -12,7 +12,6 @@ on:
 
 env:
   RELEASE: 4.6.0.13
-  TAILSCALE_VERSION: 1.104.5
 
 jobs:
   build:
@@ -31,16 +30,22 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
+    - id: vers
+      name: Read Tailscale version from spec
+      run: echo "version=$(grep -oP '%define tailscale_version \K[0-9.]+' rpm/harbour-tailscale.spec)" >> "$GITHUB_OUTPUT"
+
     - name: prepare
       run: mkdir RPMS
 
     - name: Build ${{ matrix.arch }}
+      env:
+        TS_VERSION: ${{ steps.vers.outputs.version }}
       run: docker run --rm --privileged -v $PWD:/workspace coderus/sailfishos-platform-sdk:$RELEASE /bin/bash -c "
             mkdir -p build ;
             cd build ;
             cp -r /workspace/* . ;
             cd rpm ;
-            curl -O https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_${{ matrix.tailscale_arch }}.tgz ;
+            curl -fLO https://pkgs.tailscale.com/stable/tailscale_${TS_VERSION}_${{ matrix.tailscale_arch }}.tgz ;
             cd .. ;
             mb2 -t SailfishOS-$RELEASE-${{ matrix.arch }} build --prepare ;
             sudo cp -r RPMS/*.rpm /workspace/RPMS"
